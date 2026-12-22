@@ -1,4 +1,5 @@
 /// Small label helpers for buddy lists.
+library;
 
 /// Returns the initials of a buddy name, e.g. "Ana Lopez" -> "AL".
 String buddyInitials(String name) {
