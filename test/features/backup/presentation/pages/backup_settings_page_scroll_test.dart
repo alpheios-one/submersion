@@ -138,6 +138,7 @@ void main() {
           }),
         ],
         child: const MaterialApp(
+          locale: Locale('en'),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: BackupSettingsPage(),
@@ -205,6 +206,36 @@ void main() {
 
     expect(await worstJumpScrollingUp(tester), lessThan(1));
     expect(find.text('Back up automatically'), findsOneWidget);
+  });
+
+  testWidgets('set-aside databases stay on screen while they are read '
+      'again', (tester) async {
+    final reads = await pumpAtBottom(
+      tester,
+      target: const NoCopy(),
+      setAside: _setAside,
+    );
+    final section = find.text('Set-aside databases');
+    await tester.scrollUntilVisible(
+      section,
+      -100,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    final rows = find.byIcon(Icons.restore_page_outlined);
+    expect(rows, findsNWidgets(2));
+    final top = tester.getTopLeft(find.text('History')).dy;
+
+    ProviderScope.containerOf(
+      tester.element(section),
+    ).invalidate(quarantinedDatabasesProvider);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 16));
+
+    expect(reads(), 2);
+    expect(rows, findsNWidgets(2));
+    expect(tester.getTopLeft(find.text('History')).dy, top);
+    await tester.pumpAndSettle();
   });
 
   testWidgets('a long account name in the status line does not push the rows '
