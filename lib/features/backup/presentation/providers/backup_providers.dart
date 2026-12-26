@@ -41,6 +41,7 @@ import 'package:submersion/features/backup/domain/entities/backup_settings.dart'
 import 'package:submersion/features/backup/domain/entities/restore_mode.dart';
 import 'package:submersion/features/backup/domain/newest_backup_time.dart';
 import 'package:submersion/features/backup/presentation/providers/post_restore_safety_review.dart';
+import 'package:submersion/features/backup/presentation/providers/quarantined_database_providers.dart';
 import 'package:submersion/features/dive_log/data/services/derived_metrics_scheduler.dart';
 import 'package:submersion/features/divers/presentation/providers/diver_providers.dart';
 import 'package:submersion/features/equipment/data/services/sensor_summary_scheduler.dart';
@@ -653,6 +654,10 @@ class BackupOperationNotifier extends StateNotifier<BackupOperationState> {
         status: BackupOperationStatus.error,
         message: _l10n.backup_operation_restoreFailed('$e'),
       );
+    } finally {
+      // A restore can set a database aside even when it then fails, and the
+      // open Backups page holds the list it read before (issue #6194).
+      _ref.invalidate(quarantinedDatabasesProvider);
     }
   }
 

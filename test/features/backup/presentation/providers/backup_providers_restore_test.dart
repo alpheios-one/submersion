@@ -13,12 +13,14 @@ import 'package:submersion/features/backup/data/repositories/backup_preferences.
 import 'package:submersion/features/backup/data/services/backup_copy_guard.dart';
 import 'package:submersion/features/backup/data/services/backup_service.dart';
 import 'package:submersion/features/backup/domain/entities/backup_record.dart';
+import 'package:submersion/features/backup/domain/entities/quarantined_database.dart';
 import 'package:submersion/features/backup/domain/entities/restore_mode.dart';
 import 'package:submersion/core/services/sync/crypto/sync_encryption_service.dart'
     show WrongPassphraseException;
 import 'package:submersion/features/backup/domain/exceptions/backup_encrypted_exception.dart';
 import 'package:submersion/features/backup/presentation/providers/backup_providers.dart';
 import 'package:submersion/features/backup/presentation/providers/post_restore_safety_review.dart';
+import 'package:submersion/features/backup/presentation/providers/quarantined_database_providers.dart';
 import 'package:submersion/features/dive_log/presentation/providers/safety_review_sweep.dart';
 import 'package:submersion/features/divers/presentation/providers/diver_providers.dart';
 import 'package:submersion/features/settings/presentation/providers/settings_providers.dart';
@@ -217,6 +219,7 @@ void main() {
 
   ProviderContainer makeContainer({
     bool overrideService = true,
+    Future<List<QuarantinedDatabase>> Function()? readSetAside,
     PostRestoreSafetyReview? sweep,
   }) {
     final container = ProviderContainer(
@@ -225,6 +228,8 @@ void main() {
         sharedPreferencesProvider.overrideWithValue(prefs),
         cloudStorageProviderProvider.overrideWithValue(null),
         if (overrideService) backupServiceProvider.overrideWithValue(service),
+        if (readSetAside != null)
+          quarantinedDatabasesProvider.overrideWith((ref) => readSetAside()),
         // Default to a no-op sweep so the pre-existing restore tests never
         // build the real one (which would open a second provider container
         // against the test database).
@@ -748,6 +753,32 @@ void main() {
 
   // Issue #5347: the Restore Complete screen names the file that went in, so
   // the finished state carries it from every restore entry point.
+  test('a failed restore reads the set-aside databases again for a page that '
+      'holds them', () async {
+    var reads = 0;
+    final container = makeContainer(
+      readSetAside: () async {
+        reads++;
+        return const [];
+      },
+    );
+    container.listen(quarantinedDatabasesProvider, (_, _) {});
+    await container.read(quarantinedDatabasesProvider.future);
+    expect(reads, 1);
+
+    service.sourceMissing = true;
+    await container
+        .read(backupOperationProvider.notifier)
+        .restoreFromFilePath('gone.db');
+    await container.read(quarantinedDatabasesProvider.future);
+
+    expect(
+      container.read(backupOperationProvider).status,
+      BackupOperationStatus.error,
+    );
+    expect(reads, 2);
+  });
+
   group('the finished state names the restored file', () {
     test('a history restore names the record and its time', () async {
       final container = makeContainer();

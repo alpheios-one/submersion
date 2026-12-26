@@ -2,8 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:submersion/core/platform/device_capabilities.dart';
+import 'package:submersion/features/backup/domain/entities/backup_settings.dart';
 import 'package:submersion/features/backup/presentation/providers/backup_copy_providers.dart';
-import 'package:submersion/features/backup/presentation/providers/backup_history_providers.dart';
+import 'package:submersion/features/backup/presentation/providers/backup_providers.dart';
 import 'package:submersion/features/backup/presentation/providers/cross_device_retention_providers.dart';
 import 'package:submersion/features/backup/presentation/providers/quarantined_database_providers.dart';
 import 'package:submersion/features/backup/presentation/widgets/backup_actions.dart';
@@ -18,6 +19,7 @@ import 'package:submersion/features/backup/presentation/widgets/backup_status_li
 import 'package:submersion/features/backup/presentation/widgets/backup_storage_section.dart';
 import 'package:submersion/features/backup/presentation/widgets/quarantined_databases_section.dart';
 import 'package:submersion/features/settings/presentation/providers/account_group_providers.dart';
+import 'package:submersion/features/settings/presentation/providers/data_row_status_providers.dart';
 import 'package:submersion/l10n/l10n_extension.dart';
 
 /// Backups (spec section 8.2, reordered by issue #5412): what is true
@@ -91,5 +93,14 @@ class BackupSettingsPage extends ConsumerWidget {
     ref.listen(quarantinedDatabasesProvider, (_, _) {});
     ref.listen(backupHistoryProvider, (_, _) {});
     ref.listen(backupOriginResolverProvider, (_, _) {});
+    // Read only for a backup that went to the cloud, as the status line does.
+    final lastWentToCloud = ref.watch(
+      backupSettingsProvider.select(
+        (s) => s.lastBackupDestination == LastBackupDestination.cloud,
+      ),
+    );
+    if (lastWentToCloud) {
+      ref.listen(lastBackupCloudAccountLabelProvider, (_, _) {});
+    }
   }
 }

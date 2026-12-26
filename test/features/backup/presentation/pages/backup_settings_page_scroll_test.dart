@@ -17,12 +17,14 @@ import 'package:submersion/core/services/accounts/connected_account.dart';
 import 'package:submersion/features/backup/data/repositories/backup_preferences.dart';
 import 'package:submersion/features/backup/data/services/backup_service.dart';
 import 'package:submersion/features/backup/domain/entities/backup_record.dart';
+import 'package:submersion/features/backup/domain/entities/backup_settings.dart';
 import 'package:submersion/features/backup/domain/entities/quarantined_database.dart';
 import 'package:submersion/features/backup/presentation/pages/backup_settings_page.dart';
 import 'package:submersion/features/backup/presentation/providers/backup_copy_providers.dart';
 import 'package:submersion/features/backup/presentation/providers/backup_providers.dart';
 import 'package:submersion/features/backup/presentation/providers/quarantined_database_providers.dart';
 import 'package:submersion/features/settings/presentation/providers/account_group_providers.dart';
+import 'package:submersion/features/settings/presentation/providers/data_row_status_providers.dart';
 import 'package:submersion/features/settings/presentation/providers/settings_providers.dart';
 import 'package:submersion/features/settings/presentation/providers/sync_providers.dart';
 import 'package:submersion/l10n/arb/app_localizations.dart';
@@ -100,12 +102,18 @@ void main() {
     WidgetTester tester, {
     required BackupCopyTarget target,
     List<QuarantinedDatabase> setAside = const [],
+    String? lastCloudAccount,
   }) async {
     tester.view.physicalSize = const Size(400, 800);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
+    final backupPrefs = BackupPreferences(prefs);
+    if (lastCloudAccount != null) {
+      await backupPrefs.setLastBackupTime(DateTime.now());
+      await backupPrefs.setLastBackupDestination(LastBackupDestination.cloud);
+    }
     var reads = 0;
     await tester.pumpWidget(
       ProviderScope(
@@ -113,10 +121,7 @@ void main() {
           localeProvider.overrideWithValue('en'),
           sharedPreferencesProvider.overrideWithValue(prefs),
           backupServiceProvider.overrideWithValue(
-            BackupService(
-              dbAdapter: _FakeAdapter(),
-              preferences: BackupPreferences(prefs),
-            ),
+            BackupService(dbAdapter: _FakeAdapter(), preferences: backupPrefs),
           ),
           cloudStorageProviderProvider.overrideWithValue(
             FakeCloudStorageProvider(),
@@ -124,6 +129,9 @@ void main() {
           accountGroupsProvider.overrideWith((ref) => _later(_groups)),
           backupHistoryProvider.overrideWith((ref) => _later(_history)),
           backupCopyTargetProvider.overrideWith((ref) => _later(target)),
+          lastBackupCloudAccountLabelProvider.overrideWith(
+            (ref) => _later(lastCloudAccount),
+          ),
           quarantinedDatabasesProvider.overrideWith((ref) {
             reads++;
             return _later(setAside);
@@ -197,6 +205,19 @@ void main() {
 
     expect(await worstJumpScrollingUp(tester), lessThan(1));
     expect(find.text('Back up automatically'), findsOneWidget);
+  });
+
+  testWidgets('a long account name in the status line does not push the rows '
+      'below it down', (tester) async {
+    const account = 'dive-log-backups @ storage.a-long-host-name.example.com';
+    await pumpAtBottom(
+      tester,
+      target: const NoCopy(),
+      lastCloudAccount: account,
+    );
+
+    expect(await worstJumpScrollingUp(tester), lessThan(1));
+    expect(find.textContaining(account), findsOneWidget);
   });
 }
 
