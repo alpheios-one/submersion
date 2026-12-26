@@ -54,6 +54,10 @@ class GradientFactorDialog extends StatefulWidget {
 }
 
 class _GradientFactorDialogState extends State<GradientFactorDialog> {
+  // Fixed, so the dialog keeps its width while a slider is dragged and the
+  // bailout note comes and goes. A narrower window still narrows it.
+  static const double _width = 480;
+
   late int _gfLow;
   late int _gfHigh;
   late GfPreset _selectedPreset;
@@ -125,170 +129,176 @@ class _GradientFactorDialogState extends State<GradientFactorDialog> {
 
     return AlertDialog(
       title: Text(context.l10n.settings_decompression_dialog_title),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: colorScheme.primaryContainer.withValues(alpha: 0.3),
-                borderRadius: BorderRadius.circular(8),
+      content: SizedBox(
+        width: _width,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: colorScheme.primaryContainer.withValues(alpha: 0.3),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.info_outline,
+                      size: 20,
+                      color: colorScheme.primary,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        context.l10n.settings_decompression_dialog_info,
+                        style: textTheme.bodySmall,
+                      ),
+                    ),
+                  ],
+                ),
               ),
-              child: Row(
-                children: [
-                  Icon(
-                    Icons.info_outline,
-                    size: 20,
-                    color: colorScheme.primary,
+              const SizedBox(height: 16),
+              Text(
+                context.l10n.settings_decompression_dialog_presets,
+                style: textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 8),
+              ...GfPreset.values.where((p) => p != GfPreset.custom).map((
+                preset,
+              ) {
+                final isSelected = _selectedPreset == preset;
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Semantics(
+                    button: true,
+                    label: context.l10n
+                        .settings_decompression_preset_selectLabel(
+                          _getPresetName(context, preset),
+                        ),
+                    child: InkWell(
+                      onTap: () => _selectPreset(preset),
+                      borderRadius: BorderRadius.circular(8),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 10,
+                        ),
+                        decoration: BoxDecoration(
+                          color: isSelected
+                              ? colorScheme.primaryContainer
+                              : colorScheme.surfaceContainerHighest,
+                          borderRadius: BorderRadius.circular(8),
+                          border: isSelected
+                              ? Border.all(color: colorScheme.primary, width: 2)
+                              : null,
+                        ),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    _getPresetName(context, preset),
+                                    style: textTheme.bodyMedium?.copyWith(
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  Text(
+                                    _getPresetDescription(context, preset),
+                                    style: textTheme.bodySmall?.copyWith(
+                                      color: colorScheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: isSelected
+                                    ? colorScheme.primary
+                                    : colorScheme.surfaceContainerHigh,
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Text(
+                                '${preset.gfLow}/${preset.gfHigh}',
+                                style: textTheme.labelMedium?.copyWith(
+                                  color: isSelected
+                                      ? colorScheme.onPrimary
+                                      : colorScheme.onSurfaceVariant,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
                   ),
-                  const SizedBox(width: 8),
-                  Expanded(
+                );
+              }),
+              const SizedBox(height: 16),
+              const Divider(),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Text(
+                    context.l10n.settings_decompression_dialog_customValues,
+                    style: textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const Spacer(),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: colorScheme.primaryContainer,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
                     child: Text(
-                      context.l10n.settings_decompression_dialog_info,
-                      style: textTheme.bodySmall,
+                      'GF $_gfLow/$_gfHigh',
+                      style: textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: colorScheme.onPrimaryContainer,
+                      ),
                     ),
                   ),
                 ],
               ),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              context.l10n.settings_decompression_dialog_presets,
-              style: textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.bold,
+              const SizedBox(height: 16),
+              GfSliderRow(
+                label: context.l10n.settings_decompression_dialog_gfLow,
+                value: _gfLow,
+                onChanged: _updateGfLow,
               ),
-            ),
-            const SizedBox(height: 8),
-            ...GfPreset.values.where((p) => p != GfPreset.custom).map((preset) {
-              final isSelected = _selectedPreset == preset;
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Semantics(
-                  button: true,
-                  label: context.l10n.settings_decompression_preset_selectLabel(
-                    _getPresetName(context, preset),
-                  ),
-                  child: InkWell(
-                    onTap: () => _selectPreset(preset),
-                    borderRadius: BorderRadius.circular(8),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 10,
-                      ),
-                      decoration: BoxDecoration(
-                        color: isSelected
-                            ? colorScheme.primaryContainer
-                            : colorScheme.surfaceContainerHighest,
-                        borderRadius: BorderRadius.circular(8),
-                        border: isSelected
-                            ? Border.all(color: colorScheme.primary, width: 2)
-                            : null,
-                      ),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  _getPresetName(context, preset),
-                                  style: textTheme.bodyMedium?.copyWith(
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                                Text(
-                                  _getPresetDescription(context, preset),
-                                  style: textTheme.bodySmall?.copyWith(
-                                    color: colorScheme.onSurfaceVariant,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 4,
-                            ),
-                            decoration: BoxDecoration(
-                              color: isSelected
-                                  ? colorScheme.primary
-                                  : colorScheme.surfaceContainerHigh,
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Text(
-                              '${preset.gfLow}/${preset.gfHigh}',
-                              style: textTheme.labelMedium?.copyWith(
-                                color: isSelected
-                                    ? colorScheme.onPrimary
-                                    : colorScheme.onSurfaceVariant,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              );
-            }),
-            const SizedBox(height: 16),
-            const Divider(),
-            const SizedBox(height: 16),
-            Row(
-              children: [
-                Text(
-                  context.l10n.settings_decompression_dialog_customValues,
-                  style: textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const Spacer(),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: colorScheme.primaryContainer,
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: Text(
-                    'GF $_gfLow/$_gfHigh',
-                    style: textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                      color: colorScheme.onPrimaryContainer,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            GfSliderRow(
-              label: context.l10n.settings_decompression_dialog_gfLow,
-              value: _gfLow,
-              onChanged: _updateGfLow,
-            ),
-            GfSliderRow(
-              label: context.l10n.settings_decompression_dialog_gfHigh,
-              value: _gfHigh,
-              onChanged: _updateGfHigh,
-            ),
-            if (widget.bailoutGf case final bailout?)
-              BailoutGfRaisedNote(asked: bailout, normalLow: _gfLow),
-            const SizedBox(height: 8),
-            Text(
-              context.l10n.settings_decompression_dialog_conservatismHint,
-              style: textTheme.bodySmall?.copyWith(
-                color: colorScheme.onSurfaceVariant,
-                fontStyle: FontStyle.italic,
+              GfSliderRow(
+                label: context.l10n.settings_decompression_dialog_gfHigh,
+                value: _gfHigh,
+                onChanged: _updateGfHigh,
               ),
-            ),
-          ],
+              if (widget.bailoutGf case final bailout?)
+                BailoutGfRaisedNote(asked: bailout, normalLow: _gfLow),
+              const SizedBox(height: 8),
+              Text(
+                context.l10n.settings_decompression_dialog_conservatismHint,
+                style: textTheme.bodySmall?.copyWith(
+                  color: colorScheme.onSurfaceVariant,
+                  fontStyle: FontStyle.italic,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
       actions: [
