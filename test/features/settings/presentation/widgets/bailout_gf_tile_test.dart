@@ -118,4 +118,39 @@ void main() {
       );
     },
   );
+
+  testWidgets('neither slider goes below the normal GF low', (tester) async {
+    await _pump(
+      tester,
+      const AppSettings(
+        gfLow: 60,
+        plannerBailoutGfEnabled: true,
+        plannerBailoutGfLow: 40,
+        plannerBailoutGfHigh: 50,
+      ),
+    );
+    // The tile shows what the bailout uses.
+    expect(find.text('GF 60/60'), findsOneWidget);
+    expect(find.textContaining('raised from 40/50 to 60/60'), findsOneWidget);
+
+    await tester.tap(find.byType(ListTile));
+    await tester.pumpAndSettle();
+    final sliders = tester.widgetList<Slider>(find.byType(Slider));
+    expect([for (final s in sliders) s.min], [60, 60]);
+    expect([for (final s in sliders) s.value], [60, 60]);
+    expect(find.text('Never below your normal GF Low (60).'), findsOneWidget);
+  });
+
+  testWidgets('a normal GF low of 100 leaves the sliders nothing to choose', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      const AppSettings(gfLow: 100, gfHigh: 100, plannerBailoutGfEnabled: true),
+    );
+    await tester.tap(find.byType(ListTile));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.byType(Slider), findsNWidgets(2));
+  });
 }

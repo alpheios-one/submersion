@@ -24928,6 +24928,29 @@ class AppLocalizationsIt extends AppLocalizations {
   String get plannerCanvas_bailout_title => 'Bailout (circuito aperto)';
 
   @override
+  String plannerCanvas_bailout_firstStop(String depth) {
+    return 'Prima tappa $depth';
+  }
+
+  @override
+  String get plannerCanvas_bailout_noStop => 'Nessuna tappa di decompressione';
+
+  @override
+  String plannerCanvas_bailout_timeToDepth(String depth, int minutes) {
+    return 'Fino a $depth: $minutes′';
+  }
+
+  @override
+  String plannerCanvas_bailout_timeToSurface(int minutes) {
+    return 'Fino alla superficie: $minutes′';
+  }
+
+  @override
+  String plannerCanvas_bailout_comparisonNote(int low, int high) {
+    return 'Tabella delle tappe solo per confronto. La verifica del gas e gli avvisi restano a GF $low/$high.';
+  }
+
+  @override
   String plannerCanvas_bailout_tts(String minutes) {
     return 'TTS bailout $minutes′';
   }
@@ -33762,6 +33785,21 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get settings_decompression_bailoutGf_own =>
       'GF proprio per il bailout';
+
+  @override
+  String settings_decompression_bailoutGf_lowest(int low) {
+    return 'Mai sotto il tuo GF Basso normale ($low).';
+  }
+
+  @override
+  String settings_decompression_bailoutGf_raised(
+    int fromLow,
+    int fromHigh,
+    int low,
+    int high,
+  ) {
+    return 'GF per il bailout aumentato da $fromLow/$fromHigh a $low/$high: non può essere inferiore al GF Basso normale.';
+  }
 
   @override
   String get settings_decompression_bailoutGf_info =>

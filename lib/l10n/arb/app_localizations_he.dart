@@ -24381,6 +24381,29 @@ class AppLocalizationsHe extends AppLocalizations {
   String get plannerCanvas_bailout_title => 'חילוץ (מעגל פתוח)';
 
   @override
+  String plannerCanvas_bailout_firstStop(String depth) {
+    return 'עצירה ראשונה $depth';
+  }
+
+  @override
+  String get plannerCanvas_bailout_noStop => 'ללא עצירת דקומפרסיה';
+
+  @override
+  String plannerCanvas_bailout_timeToDepth(String depth, int minutes) {
+    return 'עד $depth: $minutes′';
+  }
+
+  @override
+  String plannerCanvas_bailout_timeToSurface(int minutes) {
+    return 'עד פני המים: $minutes′';
+  }
+
+  @override
+  String plannerCanvas_bailout_comparisonNote(int low, int high) {
+    return 'טבלת העצירות להשוואה בלבד. בדיקת הגז והאזהרות נשארות לפי GF $low/$high.';
+  }
+
+  @override
   String plannerCanvas_bailout_tts(String minutes) {
     return 'TTS חילוץ $minutes′';
   }
@@ -32925,6 +32948,21 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get settings_decompression_bailoutGf_own => 'GF נפרד לחילוץ';
+
+  @override
+  String settings_decompression_bailoutGf_lowest(int low) {
+    return 'לעולם לא מתחת ל-GF הנמוך הרגיל שלך ($low).';
+  }
+
+  @override
+  String settings_decompression_bailoutGf_raised(
+    int fromLow,
+    int fromHigh,
+    int low,
+    int high,
+  ) {
+    return 'ה-GF לחילוץ הועלה מ-$fromLow/$fromHigh ל-$low/$high: הוא לא יכול להיות נמוך מה-GF הנמוך הרגיל.';
+  }
 
   @override
   String get settings_decompression_bailoutGf_info =>

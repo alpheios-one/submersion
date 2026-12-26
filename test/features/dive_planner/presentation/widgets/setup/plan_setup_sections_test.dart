@@ -164,6 +164,30 @@ void main() {
       await tester.pumpAndSettle();
       expect(_planFieldText(tester, 'Bailout GF Low'), '70');
     });
+
+    testWidgets("never go below the plan's GF low, and say when raised", (
+      tester,
+    ) async {
+      final notifier = await pumpLoop(tester, const AppSettings());
+      expect(find.text('Never below your normal GF Low (50).'), findsOneWidget);
+      expect(find.textContaining('raised from'), findsNothing);
+
+      // A typed low below it settles on it.
+      await tester.enterText(_planField('Bailout GF Low'), '30');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+      expect(_planFieldText(tester, 'Bailout GF Low'), '50');
+      // ignore: invalid_use_of_protected_member
+      expect(notifier.state.bailoutGfLow, 50);
+
+      // Raising the plan's GF low afterwards takes the pair along.
+      notifier.updateBailoutGradientFactors(55, 65);
+      notifier.updateGradientFactors(70, 85);
+      await tester.pumpAndSettle();
+      expect(_planFieldText(tester, 'Bailout GF Low'), '70');
+      expect(_planFieldText(tester, 'Bailout GF High'), '70');
+      expect(find.textContaining('raised from 55/65 to 70/70'), findsOneWidget);
+    });
   });
 
   group('planWaterOptionFor', () {

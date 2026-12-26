@@ -24810,6 +24810,29 @@ class AppLocalizationsHu extends AppLocalizations {
   String get plannerCanvas_bailout_title => 'Bailout (nyitott rendszer)';
 
   @override
+  String plannerCanvas_bailout_firstStop(String depth) {
+    return 'Első megálló $depth';
+  }
+
+  @override
+  String get plannerCanvas_bailout_noStop => 'Nincs dekompressziós megálló';
+
+  @override
+  String plannerCanvas_bailout_timeToDepth(String depth, int minutes) {
+    return 'Eddig: $depth: $minutes′';
+  }
+
+  @override
+  String plannerCanvas_bailout_timeToSurface(int minutes) {
+    return 'A felszínig: $minutes′';
+  }
+
+  @override
+  String plannerCanvas_bailout_comparisonNote(int low, int high) {
+    return 'A megállótáblázat csak összehasonlításra szolgál. A gázellenőrzés és a figyelmeztetések GF $low/$high értéken maradnak.';
+  }
+
+  @override
   String plannerCanvas_bailout_tts(String minutes) {
     return 'Bailout TTS $minutes′';
   }
@@ -33565,6 +33588,21 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get settings_decompression_bailoutGf_own => 'Saját GF a bailouthoz';
+
+  @override
+  String settings_decompression_bailoutGf_lowest(int low) {
+    return 'Soha nem alacsonyabb a normál GF alacsony értéknél ($low).';
+  }
+
+  @override
+  String settings_decompression_bailoutGf_raised(
+    int fromLow,
+    int fromHigh,
+    int low,
+    int high,
+  ) {
+    return 'A bailout GF értéke $fromLow/$fromHigh helyett $low/$high: nem lehet alacsonyabb a normál GF alacsony értéknél.';
+  }
 
   @override
   String get settings_decompression_bailoutGf_info =>

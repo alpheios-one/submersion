@@ -9,6 +9,7 @@ class GfSliderRow extends StatelessWidget {
     required this.label,
     required this.value,
     required this.onChanged,
+    this.lowest = min,
   });
 
   /// The range every gradient factor picker in the settings offers.
@@ -23,6 +24,9 @@ class GfSliderRow extends StatelessWidget {
   final int value;
   final ValueChanged<int> onChanged;
 
+  /// The lowest value offered, for a factor another one limits.
+  final int lowest;
+
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
@@ -35,13 +39,13 @@ class GfSliderRow extends StatelessWidget {
         Expanded(
           child: Slider(
             value: value.toDouble(),
-            min: min.toDouble(),
+            min: lowest.toDouble(),
             max: max.toDouble(),
-            divisions: max - min,
+            divisions: lowest < max ? max - lowest : null,
             label: '$value',
             onChanged: AppHaptics.of(context).slider(
               (value) => onChanged(value.round()),
-              min: min.toDouble(),
+              min: lowest.toDouble(),
               max: max.toDouble(),
               stepped: true,
             ),

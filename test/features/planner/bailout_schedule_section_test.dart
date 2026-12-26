@@ -1,0 +1,210 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:submersion/core/constants/units.dart';
+import 'package:submersion/core/providers/provider.dart';
+import 'package:submersion/features/planner/domain/entities/dive_plan.dart';
+import 'package:submersion/features/planner/domain/services/bailout_key_figures.dart';
+import 'package:submersion/features/planner/domain/services/bailout_solver.dart';
+import 'package:submersion/features/planner/domain/services/schedule_minutes.dart';
+import 'package:submersion/features/planner/presentation/providers/plan_background_results.dart';
+import 'package:submersion/features/planner/presentation/providers/plan_canvas_providers.dart';
+import 'package:submersion/features/planner/presentation/providers/plan_results_providers.dart';
+import 'package:submersion/features/planner/presentation/widgets/bailout_schedule_section.dart';
+import 'package:submersion/features/planner/presentation/widgets/plan_results_sheet.dart';
+import 'package:submersion/features/settings/presentation/providers/settings_providers.dart';
+
+import '../../helpers/mock_providers.dart';
+import '../../helpers/planner_results.dart';
+import '../../helpers/test_app.dart';
+
+const _switch = Key('bailoutGfComparison');
+
+BailoutOutcome _solve(DivePlan plan) => const BailoutSolver().solve(plan)!;
+
+DivePlan _at100(DivePlan plan) =>
+    plan.copyWith(bailoutGfLow: 100, bailoutGfHigh: 100);
+
+Future<(ProviderContainer, CountingPlanResultRunner)> _mount(
+  WidgetTester tester,
+  DivePlan plan, {
+  Size size = const Size(800, 2400),
+  AppSettings? settings,
+}) async {
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+  final runner = CountingPlanResultRunner();
+  final sheet = PlanResultsSheet(controller: ScrollController());
+  await tester.pumpWidget(
+    testApp(
+      locale: const Locale('en'),
+      overrides: [
+        planResultsSettleDelayProvider.overrideWithValue(Duration.zero),
+        planResultRunnerProvider.overrideWithValue(runner),
+        settingsProvider.overrideWith((ref) {
+          final notifier = MockSettingsNotifier();
+          if (settings != null) notifier.state = settings;
+          return notifier;
+        }),
+      ],
+      child: Scaffold(body: sheet),
+    ),
+  );
+  final container = ProviderScope.containerOf(
+    tester.element(find.byWidget(sheet)),
+  );
+  loadPlan(container, plan);
+  await tester.pumpAndSettle();
+  return (container, runner);
+}
+
+Future<void> _choose(WidgetTester tester, String label) async {
+  final segment = find.descendant(
+    of: find.byKey(_switch),
+    matching: find.text(label),
+  );
+  await tester.ensureVisible(segment);
+  await tester.tap(segment);
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  group('BailoutKeyFigures', () {
+    test('first stop, minutes to 6 m and to the surface', () {
+      final outcome = _solve(ccrWithBailoutPlan());
+      final figures = BailoutKeyFigures.of(outcome);
+      final minutes = bailoutScheduleMinutes(outcome);
+      final atSix = outcome.ocStops.firstWhere((s) => s.depthMeters <= 6);
+
+      expect(
+        figures.firstStopMeters,
+        outcome.ocStops.firstWhere((s) => !s.isGasSwitchOnly).depthMeters,
+      );
+      expect(figures.minutesToSurface, minutes.tts);
+      expect(
+        figures.minutesToShallow! * 60,
+        closeTo(
+          atSix.arrivalRuntimeSeconds - outcome.worstCase.runtimeSeconds,
+          60,
+        ),
+      );
+      expect(figures.minutesToShallow, lessThan(figures.minutesToSurface));
+    });
+
+    test('at 100/100 every figure is shallower or shorter', () {
+      final planned = BailoutKeyFigures.of(_solve(ccrWithBailoutPlan()));
+      final fast = BailoutKeyFigures.of(_solve(_at100(ccrWithBailoutPlan())));
+      expect(fast.firstStopMeters, lessThan(planned.firstStopMeters!));
+      expect(fast.minutesToShallow, lessThan(planned.minutesToShallow!));
+      expect(fast.minutesToSurface, lessThan(planned.minutesToSurface));
+    });
+
+    test('without a stop the way through 6 m still has its time', () {
+      final plan = ccrWithBailoutPlan();
+      final outcome = _solve(
+        plan.copyWith(
+          segments: [
+            plan.segments.first.copyWith(targetDepth: 18, durationSeconds: 60),
+            plan.segments.last.copyWith(targetDepth: 18, durationSeconds: 300),
+          ],
+        ),
+      );
+      final figures = BailoutKeyFigures.of(outcome);
+      expect(outcome.ocStops.where((s) => !s.isGasSwitchOnly), isEmpty);
+      expect(figures.firstStopMeters, isNull);
+      expect(
+        figures.minutesToShallow,
+        inInclusiveRange(1, figures.minutesToSurface),
+      );
+    });
+  });
+
+  testWidgets('the stop table switches to 100/100 and back, and the gas check '
+      'stays', (tester) async {
+    final (container, runner) = await _mount(tester, ccrWithBailoutPlan());
+    BailoutScheduleTable table() =>
+        tester.widget(find.byType(BailoutScheduleTable));
+    final planned = container.read(planShownBailoutProvider).value!;
+    expect(table().rows, planned.worstCaseRows);
+    // Nothing is computed before it is asked for.
+    expect(runner.runsOf(computeBailout), 1);
+    final required = find.textContaining('Required ');
+    final before = tester.widget<Text>(required).data;
+
+    await _choose(tester, 'GF 100/100');
+    final fast = container.read(comparisonBailoutProvider)!.value!;
+    expect(fast.gradientFactors, (low: 100, high: 100));
+    expect(table().rows, fast.worstCaseRows);
+    final figures = BailoutKeyFigures.of(fast);
+    expect(
+      find.text('To the surface: ${figures.minutesToSurface}\u2032'),
+      findsOneWidget,
+    );
+    expect(
+      find.text('To 6m: ${figures.minutesToShallow}\u2032'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('stay at GF 40/80'), findsOneWidget);
+    expect(tester.widget<Text>(required).data, before);
+    expect(container.read(planShownBailoutProvider).value!.gradientFactors, (
+      low: 40,
+      high: 80,
+    ));
+
+    await _choose(tester, 'GF 40/80');
+    expect(table().rows, planned.worstCaseRows);
+    expect(container.read(comparisonBailoutProvider), isNull);
+  });
+
+  testWidgets('follows an edit and the previewed deviation', (tester) async {
+    final (container, _) = await _mount(tester, ccrWithBailoutPlan());
+    await _choose(tester, 'GF 100/100');
+    final before = container.read(comparisonBailoutProvider)!.value!;
+
+    editBottomTime(container, 45 * 60);
+    await tester.pumpAndSettle();
+    final longer = container.read(comparisonBailoutProvider)!;
+    expect(longer.status, PlanResultStatus.current);
+    expect(
+      longer.value!.worstCase.ttsSeconds,
+      greaterThan(before.worstCase.ttsSeconds),
+    );
+
+    container.read(contingencySelectionProvider.notifier).toggleDeeper();
+    await tester.pumpAndSettle();
+    final deeper = container.read(comparisonBailoutProvider)!.value!;
+    expect(
+      deeper.worstCase.depthMeters,
+      greaterThan(longer.value!.worstCase.depthMeters),
+    );
+  });
+
+  testWidgets('no switch when the bailout is at 100/100 already', (
+    tester,
+  ) async {
+    final (_, runner) = await _mount(tester, _at100(ccrWithBailoutPlan()));
+    expect(find.byKey(_switch), findsNothing);
+    expect(find.textContaining('To the surface: '), findsOneWidget);
+    expect(runner.runsOf(computeBailout), 1);
+  });
+
+  testWidgets('no switch on an open-circuit plan', (tester) async {
+    await _mount(tester, ordinaryOcPlan());
+    expect(find.byKey(_switch), findsNothing);
+  });
+
+  testWidgets('fits a narrow phone, and shows feet to a diver who uses them', (
+    tester,
+  ) async {
+    await _mount(
+      tester,
+      ccrWithBailoutPlan(),
+      size: const Size(320, 3000),
+      settings: const AppSettings(depthUnit: DepthUnit.feet),
+    );
+    await _choose(tester, 'GF 100/100');
+    expect(tester.takeException(), isNull);
+    expect(find.textContaining('To 20ft: '), findsOneWidget);
+  });
+}

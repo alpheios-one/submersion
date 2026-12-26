@@ -38911,6 +38911,36 @@ abstract class AppLocalizations {
   /// **'Bailout (open circuit)'**
   String get plannerCanvas_bailout_title;
 
+  /// No description provided for @plannerCanvas_bailout_firstStop.
+  ///
+  /// In en, this message translates to:
+  /// **'First stop {depth}'**
+  String plannerCanvas_bailout_firstStop(String depth);
+
+  /// No description provided for @plannerCanvas_bailout_noStop.
+  ///
+  /// In en, this message translates to:
+  /// **'No decompression stop'**
+  String get plannerCanvas_bailout_noStop;
+
+  /// No description provided for @plannerCanvas_bailout_timeToDepth.
+  ///
+  /// In en, this message translates to:
+  /// **'To {depth}: {minutes}′'**
+  String plannerCanvas_bailout_timeToDepth(String depth, int minutes);
+
+  /// No description provided for @plannerCanvas_bailout_timeToSurface.
+  ///
+  /// In en, this message translates to:
+  /// **'To the surface: {minutes}′'**
+  String plannerCanvas_bailout_timeToSurface(int minutes);
+
+  /// No description provided for @plannerCanvas_bailout_comparisonNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop table for comparison only. The gas check and warnings stay at GF {low}/{high}.'**
+  String plannerCanvas_bailout_comparisonNote(int low, int high);
+
   /// No description provided for @plannerCanvas_bailout_tts.
   ///
   /// In en, this message translates to:
@@ -53073,6 +53103,23 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Own GF for bailout'**
   String get settings_decompression_bailoutGf_own;
+
+  /// No description provided for @settings_decompression_bailoutGf_lowest.
+  ///
+  /// In en, this message translates to:
+  /// **'Never below your normal GF Low ({low}).'**
+  String settings_decompression_bailoutGf_lowest(int low);
+
+  /// No description provided for @settings_decompression_bailoutGf_raised.
+  ///
+  /// In en, this message translates to:
+  /// **'GF for bailout raised from {fromLow}/{fromHigh} to {low}/{high}: it cannot be below the normal GF Low.'**
+  String settings_decompression_bailoutGf_raised(
+    int fromLow,
+    int fromHigh,
+    int low,
+    int high,
+  );
 
   /// No description provided for @settings_decompression_bailoutGf_info.
   ///

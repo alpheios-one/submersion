@@ -23955,6 +23955,29 @@ class AppLocalizationsJa extends AppLocalizations {
   String get plannerCanvas_bailout_title => 'ベイルアウト（オープンサーキット）';
 
   @override
+  String plannerCanvas_bailout_firstStop(String depth) {
+    return '最初の停止 $depth';
+  }
+
+  @override
+  String get plannerCanvas_bailout_noStop => '減圧停止なし';
+
+  @override
+  String plannerCanvas_bailout_timeToDepth(String depth, int minutes) {
+    return '$depthまで: $minutes′';
+  }
+
+  @override
+  String plannerCanvas_bailout_timeToSurface(int minutes) {
+    return '水面まで: $minutes′';
+  }
+
+  @override
+  String plannerCanvas_bailout_comparisonNote(int low, int high) {
+    return '停止表は比較用です。ガスの確認と警告は GF $low/$high のままです。';
+  }
+
+  @override
   String plannerCanvas_bailout_tts(String minutes) {
     return 'ベイルアウトTTS $minutes′';
   }
@@ -32237,6 +32260,21 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get settings_decompression_bailoutGf_own => 'ベイルアウト専用のGF';
+
+  @override
+  String settings_decompression_bailoutGf_lowest(int low) {
+    return '通常のGF Low（$low）を下回ることはありません。';
+  }
+
+  @override
+  String settings_decompression_bailoutGf_raised(
+    int fromLow,
+    int fromHigh,
+    int low,
+    int high,
+  ) {
+    return 'ベイルアウト用GFを $fromLow/$fromHigh から $low/$high に引き上げました。通常のGF Lowを下回ることはできません。';
+  }
 
   @override
   String get settings_decompression_bailoutGf_info =>

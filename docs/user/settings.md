@@ -91,7 +91,9 @@ review all use these values.
 **GF for bailout** sets the gradient factors for the open-circuit bailout of a
 CCR, SCR or pSCR plan: **Same as the normal GF** (the default), or **Own GF for
 bailout** with a pair of its own, starting at 100/100. A plan can set its own
-values over it. The dive on the loop keeps its own GF.
+values over it. The dive on the loop keeps its own GF. The bailout pair never
+goes below your normal GF Low: raise that above it and the bailout is raised
+with it, which a note says; lower it again and your own pair is back.
 
 > [!WARNING]
 > A higher bailout GF shortens the emergency ascent but leaves less margin

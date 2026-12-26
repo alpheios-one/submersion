@@ -678,6 +678,12 @@ class DecompressionSettingsContent extends ConsumerWidget {
       builder: (dialogContext) => GradientFactorDialog(
         initialGfLow: settings.gfLow,
         initialGfHigh: settings.gfHigh,
+        bailoutGf: settings.plannerBailoutGfEnabled
+            ? (
+                low: settings.plannerBailoutGfLow,
+                high: settings.plannerBailoutGfHigh,
+              )
+            : null,
         onSave: (low, high) {
           ref.read(settingsProvider.notifier).setGradientFactors(low, high);
         },

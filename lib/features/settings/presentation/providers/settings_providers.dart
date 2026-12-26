@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:submersion/core/deco/bailout_gradient_factors.dart';
 import 'package:submersion/core/deco/scr_calculator.dart';
 import 'package:submersion/core/built_ins/built_in_catalog.dart';
 import 'package:submersion/core/deco/schedule_policy.dart' show AirBreakPolicy;
@@ -987,6 +988,16 @@ class AppSettings implements UnitFormatterSettings {
   final bool plannerBailoutGfEnabled;
   final int plannerBailoutGfLow;
   final int plannerBailoutGfHigh;
+
+  /// The pair above as the bailout uses it, never below the normal GF low
+  /// (issue #5924), or null while the bailout follows the normal GF.
+  ({int low, int high})? get plannerBailoutGf => plannerBailoutGfEnabled
+      ? heldBailoutGf(
+          low: plannerBailoutGfLow,
+          high: plannerBailoutGfHigh,
+          normalLow: gfLow,
+        )
+      : null;
 
   final bool plannerHypercapniaEnabled;
   final double plannerHypercapniaFactor;
@@ -3165,14 +3176,14 @@ class SettingsNotifier extends StateNotifier<AppSettings> {
     required int low,
     required int high,
   }) {
-    final clampedLow = low.clamp(1, 100);
-    return _update(
-      (s) => s.copyWith(
+    return _update((s) {
+      final clampedLow = low.clamp(s.gfLow, 100);
+      return s.copyWith(
         plannerBailoutGfEnabled: enabled,
         plannerBailoutGfLow: clampedLow,
         plannerBailoutGfHigh: high.clamp(clampedLow, 100),
-      ),
-    );
+      );
+    });
   }
 
   /// Selectable range for the working ppO2, matching the settings picker.
@@ -4599,13 +4610,7 @@ final plannerBuddyFactorProvider = Provider<double>((ref) {
 /// The bailout's own gradient factors, or null while it uses the plan's
 /// (issue #5924).
 final plannerBailoutGfProvider = Provider<({int low, int high})?>((ref) {
-  return ref.watch(
-    settingsProvider.select(
-      (s) => s.plannerBailoutGfEnabled
-          ? (low: s.plannerBailoutGfLow, high: s.plannerBailoutGfHigh)
-          : null,
-    ),
-  );
+  return ref.watch(settingsProvider.select((s) => s.plannerBailoutGf));
 });
 
 final plannerHypercapniaEnabledProvider = Provider<bool>((ref) {

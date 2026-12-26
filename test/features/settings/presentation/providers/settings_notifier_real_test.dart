@@ -453,7 +453,30 @@ void main() {
       );
       s = container.read(settingsProvider);
       expect(s.plannerBailoutGfEnabled, isFalse);
-      expect((s.plannerBailoutGfLow, s.plannerBailoutGfHigh), (1, 100));
+      // No lower than the normal GF low.
+      expect((s.plannerBailoutGfLow, s.plannerBailoutGfHigh), (s.gfLow, 100));
+      expect(s.plannerBailoutGf, isNull);
+    });
+
+    test('a normal GF low raised above the bailout pair takes it along '
+        '(issue #5924)', () async {
+      container.read(settingsProvider.notifier);
+      await waitForInit();
+      final notifier = container.read(settingsProvider.notifier);
+      await notifier.setGradientFactors(40, 80);
+      await notifier.setPlannerBailoutGradientFactors(
+        enabled: true,
+        low: 50,
+        high: 60,
+      );
+      expect(container.read(plannerBailoutGfProvider), (low: 50, high: 60));
+
+      await notifier.setGradientFactors(70, 85);
+      expect(container.read(plannerBailoutGfProvider), (low: 70, high: 70));
+
+      // Lowered again, the diver's own pair is back.
+      await notifier.setGradientFactors(40, 80);
+      expect(container.read(plannerBailoutGfProvider), (low: 50, high: 60));
     });
 
     test('setPlannerHypercapniaConfig clamps and snaps its inputs '

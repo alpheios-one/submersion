@@ -17,6 +17,9 @@ whole plan, which changes the loop schedule too, and changing it back.
 - **Plan, Decompression section, loop modes only:** Bailout GF Low and High.
   Empty follows Settings, which itself may follow the plan's GF; the hint shows
   the value that applies.
+- **Never below the normal GF low:** the settings sliders and the plan's fields
+  stop at it. A pair that ends up below it, because the normal GF low was raised
+  later, is raised with it, and a note says from what to what.
 - **What uses it:** everything sized from the bailout: its schedule, gas check
   and warnings, chart, deviations' bailout preview, headline figures in the
   Bailout view, the longest bottom time, and the slate. The loop plan does not
@@ -24,18 +27,30 @@ whole plan, which changes the loop schedule too, and changing it back.
 - **Where it shows:** the Bailout section and the slate name the pair the
   bailout was computed at. The chart's Bailout chip names it when it differs
   from the plan's.
+- **Comparison with 100/100:** a switch at the bailout's stop table shows the
+  table of the same dive's bailout at GF 100/100. Three figures head either
+  table: first stop, time to 6 m, time to the surface.
 
 ## Resolution
 
 `PlanEngineConfig.bailoutGfLow/High` are nullable: a plan's value, else the
-diver's own pair, else null for the plan's GF. `bailoutGf` resolves both.
+diver's own pair, else null for the plan's GF. `bailoutGf` resolves both, and
+`heldBailoutGf` keeps the result between the normal GF low and 100, low no
+higher than high. The stored pair is left as the diver set it.
 
 ## Decisions
 
-- **One bailout, not two side by side.** The issue asked for a second schedule
-  at a fixed 100/100. A configurable pair covers that and other values with the
-  same mechanism as the normal GF. The direct comparison is given up; it can
-  follow if asked for.
+- **One planned bailout, and 100/100 as a table to compare.** Gas, warnings,
+  chart and slate need one answer, the configurable pair. The reporter of #5924
+  wants to see the 100/100 ascent beside it without touching the plan, so the
+  switch changes the stop table and its figures alone. It is computed only while
+  it is shown.
+- **The comparison is its own worst case.** It is solved like any bailout, so it
+  can fall on another moment of the dive than the planned one; the section then
+  names that moment.
+- **GF low no lower than the normal one.** The bailout would otherwise owe
+  deeper stops than the loop dive it leaves, whose diver may already be above
+  them. The high follows, since it cannot be below the low.
 - **Default is the normal GF, not 100/100.** An existing plan's bailout and gas
   warnings must not become less strict on upgrade.
 - **Each field falls back on its own**, like the normal GF. Setting only one

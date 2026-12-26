@@ -23623,6 +23623,29 @@ class AppLocalizationsZh extends AppLocalizations {
   String get plannerCanvas_bailout_title => '逃生（开式呼吸）';
 
   @override
+  String plannerCanvas_bailout_firstStop(String depth) {
+    return '首个停留 $depth';
+  }
+
+  @override
+  String get plannerCanvas_bailout_noStop => '无减压停留';
+
+  @override
+  String plannerCanvas_bailout_timeToDepth(String depth, int minutes) {
+    return '到 $depth：$minutes′';
+  }
+
+  @override
+  String plannerCanvas_bailout_timeToSurface(int minutes) {
+    return '到水面：$minutes′';
+  }
+
+  @override
+  String plannerCanvas_bailout_comparisonNote(int low, int high) {
+    return '停留表仅供比较。气体检查和警告仍按 GF $low/$high 计算。';
+  }
+
+  @override
   String plannerCanvas_bailout_tts(String minutes) {
     return '逃生 TTS $minutes′';
   }
@@ -31757,6 +31780,21 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get settings_decompression_bailoutGf_own => '逃生专用 GF';
+
+  @override
+  String settings_decompression_bailoutGf_lowest(int low) {
+    return '绝不低于您的正常梯度因子低值（$low）。';
+  }
+
+  @override
+  String settings_decompression_bailoutGf_raised(
+    int fromLow,
+    int fromHigh,
+    int low,
+    int high,
+  ) {
+    return '逃生 GF 已从 $fromLow/$fromHigh 提高到 $low/$high：不能低于正常梯度因子低值。';
+  }
 
   @override
   String get settings_decompression_bailoutGf_info =>

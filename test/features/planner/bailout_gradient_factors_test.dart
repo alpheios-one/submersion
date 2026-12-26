@@ -113,6 +113,25 @@ void main() {
       );
     });
 
+    test("is never below the plan's own GF low", () {
+      const config = PlanEngineConfig();
+      ({int low, int high}) of(int? low, int? high) => config
+          .resolvedFor(_plan(bailoutGfLow: low, bailoutGfHigh: high))
+          .bailoutGf;
+      expect(of(30, 90), (low: 50, high: 90));
+      expect(of(50, 90), (low: 50, high: 90));
+      expect(of(null, 40), (low: 50, high: 50));
+      expect(of(20, 30), (low: 50, high: 50));
+      // The diver's own pair, under a plan with a higher GF low.
+      expect(
+        const PlanEngineConfig(
+          bailoutGfLow: 60,
+          bailoutGfHigh: 90,
+        ).resolvedFor(_plan(gfLow: 70)).bailoutGf,
+        (low: 70, high: 90),
+      );
+    });
+
     test('Settings reach it only while the diver has a pair of their own', () {
       const off = AppSettings(gfLow: 40, gfHigh: 70);
       expect(planEngineConfigFromSettings(off).bailoutGf, (low: 40, high: 70));

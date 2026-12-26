@@ -317,6 +317,18 @@ void main() {
         {'value': 80, 'source': 'plan'},
       ],
     );
+    // One raised to the normal GF low is that value, with its source.
+    expect(bailoutGf(loop.copyWith(gfLow: 60, bailoutGfLow: 20), config), [
+      {'value': 60, 'source': 'plan'},
+      {'value': 70, 'source': 'settings'},
+    ]);
+    expect(
+      bailoutGf(loop.copyWith(bailoutGfLow: 10, bailoutGfHigh: 20), config),
+      [
+        {'value': 30, 'source': 'settings'},
+        {'value': 30, 'source': 'settings'},
+      ],
+    );
 
     final own = built.stored.dives.single.plan.copyWith(
       setpointSwitchDepth: 6.0,

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:submersion/core/providers/provider.dart';
 import 'package:submersion/core/theme/spacing.dart';
 import 'package:submersion/features/settings/presentation/providers/settings_providers.dart';
+import 'package:submersion/features/settings/presentation/widgets/bailout_gf_raised_note.dart';
 import 'package:submersion/features/settings/presentation/widgets/gf_slider_row.dart';
 import 'package:submersion/l10n/l10n_extension.dart';
 
@@ -16,15 +17,27 @@ class BailoutGfTile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final gf = ref.watch(plannerBailoutGfProvider);
+    final (askedLow, askedHigh, normalLow) = ref.watch(
+      settingsProvider.select(
+        (s) => (s.plannerBailoutGfLow, s.plannerBailoutGfHigh, s.gfLow),
+      ),
+    );
 
     return ListTile(
       leading: const Icon(Icons.emergency_outlined),
       title: Text(l10n.settings_decompression_bailoutGf_title),
-      subtitle: Text(
-        gf == null
-            ? l10n.settings_decompression_bailoutGf_same
-            : l10n.settings_decompression_gfValue(gf.low, gf.high),
-      ),
+      subtitle: gf == null
+          ? Text(l10n.settings_decompression_bailoutGf_same)
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(l10n.settings_decompression_gfValue(gf.low, gf.high)),
+                BailoutGfRaisedNote(
+                  asked: (low: askedLow, high: askedHigh),
+                  normalLow: normalLow,
+                ),
+              ],
+            ),
       trailing: const Icon(Icons.edit),
       onTap: () {
         final settings = ref.read(settingsProvider);
@@ -34,6 +47,7 @@ class BailoutGfTile extends ConsumerWidget {
             initialEnabled: settings.plannerBailoutGfEnabled,
             initialLow: settings.plannerBailoutGfLow,
             initialHigh: settings.plannerBailoutGfHigh,
+            normalLow: settings.gfLow,
             onSave: (enabled, low, high) => ref
                 .read(settingsProvider.notifier)
                 .setPlannerBailoutGradientFactors(
@@ -56,12 +70,16 @@ class BailoutGfDialog extends StatefulWidget {
     required this.initialEnabled,
     required this.initialLow,
     required this.initialHigh,
+    required this.normalLow,
     required this.onSave,
   });
 
   final bool initialEnabled;
   final int initialLow;
   final int initialHigh;
+
+  /// The diver's normal GF low, the least a bailout may use.
+  final int normalLow;
   final void Function(bool enabled, int low, int high) onSave;
 
   @override
@@ -73,7 +91,11 @@ class _BailoutGfDialogState extends State<BailoutGfDialog> {
   static const double _maxWidth = 420;
 
   late bool _enabled = widget.initialEnabled;
-  late int _low = widget.initialLow.clamp(GfSliderRow.min, GfSliderRow.max);
+  late final int _lowest = widget.normalLow.clamp(
+    GfSliderRow.min,
+    GfSliderRow.max,
+  );
+  late int _low = widget.initialLow.clamp(_lowest, GfSliderRow.max);
   late int _high = widget.initialHigh.clamp(_low, GfSliderRow.max);
 
   // The low never passes the high, as in GradientFactorDialog.
@@ -137,12 +159,22 @@ class _BailoutGfDialogState extends State<BailoutGfDialog> {
                 GfSliderRow(
                   label: l10n.settings_decompression_dialog_gfLow,
                   value: _low,
+                  lowest: _lowest,
                   onChanged: _setLow,
                 ),
                 GfSliderRow(
                   label: l10n.settings_decompression_dialog_gfHigh,
                   value: _high,
+                  lowest: _lowest,
                   onChanged: _setHigh,
+                ),
+                Text(
+                  l10n.settings_decompression_bailoutGf_lowest(
+                    widget.normalLow,
+                  ),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
                 ),
               ],
             ],

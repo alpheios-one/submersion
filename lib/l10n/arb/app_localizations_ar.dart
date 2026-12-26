@@ -25378,6 +25378,29 @@ class AppLocalizationsAr extends AppLocalizations {
   String get plannerCanvas_bailout_title => 'إنقاذ (دائرة مفتوحة)';
 
   @override
+  String plannerCanvas_bailout_firstStop(String depth) {
+    return 'أول توقف $depth';
+  }
+
+  @override
+  String get plannerCanvas_bailout_noStop => 'لا توقف لتخفيف الضغط';
+
+  @override
+  String plannerCanvas_bailout_timeToDepth(String depth, int minutes) {
+    return 'حتى $depth: $minutes′';
+  }
+
+  @override
+  String plannerCanvas_bailout_timeToSurface(int minutes) {
+    return 'حتى السطح: $minutes′';
+  }
+
+  @override
+  String plannerCanvas_bailout_comparisonNote(int low, int high) {
+    return 'جدول التوقفات للمقارنة فقط. يبقى فحص الغاز والتحذيرات عند GF $low/$high.';
+  }
+
+  @override
   String plannerCanvas_bailout_tts(String minutes) {
     return 'TTS للإنقاذ $minutes′';
   }
@@ -34154,6 +34177,21 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get settings_decompression_bailoutGf_own => 'GF خاص بصعود الطوارئ';
+
+  @override
+  String settings_decompression_bailoutGf_lowest(int low) {
+    return 'لا يقل أبدًا عن GF المنخفض العادي لديك ($low).';
+  }
+
+  @override
+  String settings_decompression_bailoutGf_raised(
+    int fromLow,
+    int fromHigh,
+    int low,
+    int high,
+  ) {
+    return 'رُفع GF للإنقاذ من $fromLow/$fromHigh إلى $low/$high: لا يمكن أن يقل عن GF المنخفض العادي.';
+  }
 
   @override
   String get settings_decompression_bailoutGf_info =>

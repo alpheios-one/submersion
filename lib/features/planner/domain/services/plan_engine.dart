@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:equatable/equatable.dart';
 import 'package:submersion/core/constants/enums.dart';
 import 'package:submersion/core/constants/gas_model.dart';
+import 'package:submersion/core/deco/bailout_gradient_factors.dart';
 import 'package:submersion/core/deco/ascent/ascent_gas_plan.dart';
 import 'package:submersion/core/deco/ascent/ascent_travel_spans.dart';
 import 'package:submersion/core/deco/ascent/ccr_loop_ascent_gas.dart';
@@ -522,12 +523,13 @@ class PlanEngineConfig extends Equatable {
   /// #5924). Call on a [resolvedFor] config, as [decoLimits] says.
   ///
   /// Each side falls back on its own, so a plan setting only one of them can
-  /// end with a low above the high; the low is then held to the high, which
-  /// is the more conservative of the two readings.
-  ({int low, int high}) get bailoutGf {
-    final high = bailoutGfHigh ?? gfHigh;
-    return (low: math.min(bailoutGfLow ?? gfLow, high), high: high);
-  }
+  /// end with a low above the high or below the plan's own: [heldBailoutGf]
+  /// settles both.
+  ({int low, int high}) get bailoutGf => heldBailoutGf(
+    low: bailoutGfLow ?? gfLow,
+    high: bailoutGfHigh ?? gfHigh,
+    normalLow: math.min(gfLow, gfHigh),
+  );
 
   /// This config's deco ppO2 limits as a [DecoPpO2Limits] (issue #3580),
   /// for [tank_mod.dart]'s MOD/switch-depth resolution. Call on a

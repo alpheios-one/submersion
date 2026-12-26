@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:submersion/features/settings/presentation/widgets/bailout_gf_raised_note.dart';
 import 'package:submersion/features/settings/presentation/widgets/gf_slider_row.dart';
 import 'package:submersion/l10n/l10n_extension.dart';
 
@@ -36,11 +37,16 @@ class GradientFactorDialog extends StatefulWidget {
   final int initialGfHigh;
   final void Function(int low, int high) onSave;
 
+  /// The diver's own pair for the bailout, which a higher GF low takes along
+  /// (issue #5924), or null while the bailout follows the values picked here.
+  final ({int low, int high})? bailoutGf;
+
   const GradientFactorDialog({
     super.key,
     required this.initialGfLow,
     required this.initialGfHigh,
     required this.onSave,
+    this.bailoutGf,
   });
 
   @override
@@ -272,6 +278,8 @@ class _GradientFactorDialogState extends State<GradientFactorDialog> {
               value: _gfHigh,
               onChanged: _updateGfHigh,
             ),
+            if (widget.bailoutGf case final bailout?)
+              BailoutGfRaisedNote(asked: bailout, normalLow: _gfLow),
             const SizedBox(height: 8),
             Text(
               context.l10n.settings_decompression_dialog_conservatismHint,

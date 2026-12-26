@@ -234,14 +234,18 @@ Map<String, Object?> effectiveSettings(DivePlan plan, PlanEngineConfig config) {
   final resolved = config.resolvedFor(plan);
   final breaks = config.airBreaksFor(plan);
   final bailoutGf = resolved.bailoutGf;
-  final bailoutHighSource = bailoutSource(
-    plan.bailoutGfHigh,
-    config.bailoutGfHigh,
-    plan.gfHigh,
-  );
-  // A low held to the high is the high's value, so it has the high's source.
-  final bailoutLowHeld =
-      (resolved.bailoutGfLow ?? resolved.gfLow) > bailoutGf.high;
+  // A side held to another value (heldBailoutGf) has that value's source.
+  final normalLowSource = plan.gfLow == null ? 'settings' : 'plan';
+  final askedLow = resolved.bailoutGfLow ?? resolved.gfLow;
+  final askedHigh = resolved.bailoutGfHigh ?? resolved.gfHigh;
+  final bailoutHighSource = bailoutGf.high > askedHigh
+      ? normalLowSource
+      : bailoutSource(plan.bailoutGfHigh, config.bailoutGfHigh, plan.gfHigh);
+  final bailoutLowSource = switch (askedLow.compareTo(bailoutGf.low)) {
+    > 0 => bailoutHighSource,
+    < 0 => normalLowSource,
+    _ => bailoutSource(plan.bailoutGfLow, config.bailoutGfLow, plan.gfLow),
+  };
   return {
     'gf_low': own(plan.gfLow, config.gfLow),
     'gf_high': own(plan.gfHigh, config.gfHigh),
@@ -313,12 +317,7 @@ Map<String, Object?> effectiveSettings(DivePlan plan, PlanEngineConfig config) {
     // solver uses it: a field left unset follows Settings, which may follow
     // the plan's own GF in turn (issue #5924).
     if (plan.mode != PlanMode.oc) ...{
-      'bailout_gf_low': {
-        'value': bailoutGf.low,
-        'source': bailoutLowHeld
-            ? bailoutHighSource
-            : bailoutSource(plan.bailoutGfLow, config.bailoutGfLow, plan.gfLow),
-      },
+      'bailout_gf_low': {'value': bailoutGf.low, 'source': bailoutLowSource},
       'bailout_gf_high': {'value': bailoutGf.high, 'source': bailoutHighSource},
     },
     // A loop's own: the setpoints it breathes, and a pSCR's bypass ratio.
