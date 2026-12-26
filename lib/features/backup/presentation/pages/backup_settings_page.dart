@@ -2,6 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:submersion/core/platform/device_capabilities.dart';
+import 'package:submersion/features/backup/presentation/providers/backup_copy_providers.dart';
+import 'package:submersion/features/backup/presentation/providers/backup_history_providers.dart';
+import 'package:submersion/features/backup/presentation/providers/cross_device_retention_providers.dart';
+import 'package:submersion/features/backup/presentation/providers/quarantined_database_providers.dart';
 import 'package:submersion/features/backup/presentation/widgets/backup_actions.dart';
 import 'package:submersion/features/backup/presentation/widgets/backup_auto_row.dart';
 import 'package:submersion/features/backup/presentation/widgets/backup_copy_row.dart';
@@ -13,6 +17,7 @@ import 'package:submersion/features/backup/presentation/widgets/backup_operation
 import 'package:submersion/features/backup/presentation/widgets/backup_status_line.dart';
 import 'package:submersion/features/backup/presentation/widgets/backup_storage_section.dart';
 import 'package:submersion/features/backup/presentation/widgets/quarantined_databases_section.dart';
+import 'package:submersion/features/settings/presentation/providers/account_group_providers.dart';
 import 'package:submersion/l10n/l10n_extension.dart';
 
 /// Backups (spec section 8.2, reordered by issue #5412): what is true
@@ -43,6 +48,7 @@ class BackupSettingsPage extends ConsumerWidget {
         ),
       );
     }
+    _holdSectionData(ref);
     return Scaffold(
       appBar: AppBar(title: Text(context.l10n.settings_backups_title)),
       // Results come as snack bars, so no line appears in the list and
@@ -71,5 +77,19 @@ class BackupSettingsPage extends ConsumerWidget {
         ),
       ),
     );
+  }
+
+  /// Keeps what the sections load for as long as the page is open. The list
+  /// tears down a section scrolled out of view, and an auto-disposed result
+  /// only that section watched goes with it: scrolling back up built the
+  /// section short, then grew it, and the rows below jumped (issue #6194).
+  /// Listened to rather than watched, so a result rebuilds only its section.
+  void _holdSectionData(WidgetRef ref) {
+    ref.listen(accountGroupsProvider, (_, _) {});
+    ref.listen(backupCopyTargetProvider, (_, _) {});
+    ref.listen(crossDeviceRetentionActiveProvider, (_, _) {});
+    ref.listen(quarantinedDatabasesProvider, (_, _) {});
+    ref.listen(backupHistoryProvider, (_, _) {});
+    ref.listen(backupOriginResolverProvider, (_, _) {});
   }
 }
