@@ -165,6 +165,23 @@ void main() {
       expect(_planFieldText(tester, 'Bailout GF Low'), '70');
     });
 
+    testWidgets("take the GF low as their floor, not a lower GF high", (
+      tester,
+    ) async {
+      final notifier = await pumpLoop(tester, const AppSettings());
+      notifier.updateGradientFactors(null, 30);
+      await tester.pumpAndSettle();
+      expect(_planFieldHint(tester, 'Bailout GF Low'), '50');
+      expect(_planFieldHint(tester, 'Bailout GF High'), '30');
+      expect(find.textContaining('raised from'), findsNothing);
+
+      await tester.enterText(_planField('Bailout GF High'), '40');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+      expect(_planFieldText(tester, 'Bailout GF High'), '50');
+      expect(_planFieldHint(tester, 'Bailout GF Low'), '50');
+    });
+
     testWidgets("never go below the plan's GF low, and say when raised", (
       tester,
     ) async {

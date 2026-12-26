@@ -522,13 +522,13 @@ class PlanEngineConfig extends Equatable {
   /// The gradient factors the open-circuit bailout is computed at (issue
   /// #5924). Call on a [resolvedFor] config, as [decoLimits] says.
   ///
-  /// Each side falls back on its own, so a plan setting only one of them can
-  /// end with a low above the high or below the plan's own: [heldBailoutGf]
-  /// settles both.
-  ({int low, int high}) get bailoutGf => heldBailoutGf(
-    low: bailoutGfLow ?? gfLow,
-    high: bailoutGfHigh ?? gfHigh,
-    normalLow: math.min(gfLow, gfHigh),
+  /// The plan's own pair while nothing sets one for the bailout; see
+  /// [resolvedBailoutGf] for how a set one is held to it.
+  ({int low, int high}) get bailoutGf => resolvedBailoutGf(
+    low: bailoutGfLow,
+    high: bailoutGfHigh,
+    normalLow: gfLow,
+    normalHigh: gfHigh,
   );
 
   /// This config's deco ppO2 limits as a [DecoPpO2Limits] (issue #3580),

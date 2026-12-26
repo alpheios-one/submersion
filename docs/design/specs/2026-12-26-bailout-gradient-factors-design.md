@@ -51,6 +51,9 @@ higher than high. The stored pair is left as the diver set it.
 - **GF low no lower than the normal one.** The bailout would otherwise owe
   deeper stops than the loop dive it leaves, whose diver may already be above
   them. The high follows, since it cannot be below the low.
+- **A plan with its GF high below its GF low is followed as it stands.** While
+  nothing sets a pair for the bailout, it uses the plan's own. Applying the
+  floor there would raise the high the diver asked for and shorten the ascent.
 - **Default is the normal GF, not 100/100.** An existing plan's bailout and gas
   warnings must not become less strict on upgrade.
 - **Each field falls back on its own**, like the normal GF. Setting only one

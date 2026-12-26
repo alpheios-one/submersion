@@ -34,15 +34,13 @@ class PlanDecoSection extends ConsumerWidget {
     // low no higher than the high.
     final planLow = planState.gfLow ?? gfLow;
     final planHigh = planState.gfHigh ?? gfHigh;
-    final lowestBailout = math.min(planLow, planHigh);
-    final askedBailout = (
-      low: planState.bailoutGfLow ?? bailoutGf?.low ?? planLow,
-      high: planState.bailoutGfHigh ?? bailoutGf?.high ?? planHigh,
-    );
-    final heldBailout = heldBailoutGf(
-      low: askedBailout.low,
-      high: askedBailout.high,
-      normalLow: lowestBailout,
+    final ownLow = planState.bailoutGfLow ?? bailoutGf?.low;
+    final ownHigh = planState.bailoutGfHigh ?? bailoutGf?.high;
+    final heldBailout = resolvedBailoutGf(
+      low: ownLow,
+      high: ownHigh,
+      normalLow: planLow,
+      normalHigh: planHigh,
     );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -69,8 +67,8 @@ class PlanDecoSection extends ConsumerWidget {
             label: context.l10n.divePlanner_label_bailoutGfLow,
             value: planState.bailoutGfLow == null ? null : heldBailout.low,
             hintValue: heldBailout.low,
-            min: lowestBailout,
-            max: heldBailout.high,
+            min: planLow,
+            max: math.max(heldBailout.high, planLow),
             onChanged: (value) => notifier.updateBailoutGradientFactors(
               value,
               planState.bailoutGfHigh,
@@ -81,19 +79,24 @@ class PlanDecoSection extends ConsumerWidget {
             label: context.l10n.divePlanner_label_bailoutGfHigh,
             value: planState.bailoutGfHigh == null ? null : heldBailout.high,
             hintValue: heldBailout.high,
-            min: lowestBailout,
+            min: planLow,
             onChanged: (value) => notifier.updateBailoutGradientFactors(
               planState.bailoutGfLow,
               value,
             ),
           ),
           Text(
-            context.l10n.settings_decompression_bailoutGf_lowest(lowestBailout),
+            context.l10n.settings_decompression_bailoutGf_lowest(planLow),
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
               color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
           ),
-          BailoutGfRaisedNote(asked: askedBailout, normalLow: lowestBailout),
+          // Nothing is raised while the bailout follows the plan's own pair.
+          if (ownLow != null || ownHigh != null)
+            BailoutGfRaisedNote(
+              asked: (low: ownLow ?? planLow, high: ownHigh ?? planHigh),
+              normalLow: planLow,
+            ),
         ],
         const SizedBox(height: 8),
         PlanLastStopSelector(
@@ -157,7 +160,7 @@ class _GfField extends StatelessWidget {
       hintValue: hintValue.toDouble(),
       suffixText: '%',
       isInteger: true,
-      min: math.min(min, max).toDouble(),
+      min: min.toDouble(),
       max: max.toDouble(),
       semanticsLabel: '$label (${value ?? hintValue}%)',
       onChanged: (v) => onChanged(v?.round()),
