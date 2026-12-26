@@ -453,8 +453,7 @@ void main() {
       );
       s = container.read(settingsProvider);
       expect(s.plannerBailoutGfEnabled, isFalse);
-      // No lower than the normal GF low.
-      expect((s.plannerBailoutGfLow, s.plannerBailoutGfHigh), (s.gfLow, 100));
+      expect((s.plannerBailoutGfLow, s.plannerBailoutGfHigh), (1, 100));
       expect(s.plannerBailoutGf, isNull);
     });
 

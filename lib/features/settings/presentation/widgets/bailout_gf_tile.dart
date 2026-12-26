@@ -98,13 +98,19 @@ class _BailoutGfDialogState extends State<BailoutGfDialog> {
   late int _low = widget.initialLow.clamp(_lowest, GfSliderRow.max);
   late int _high = widget.initialHigh.clamp(_low, GfSliderRow.max);
 
+  // Whether a slider was moved: until then the diver's own pair is saved as it
+  // was, not as the normal GF low raised it.
+  bool _picked = false;
+
   // The low never passes the high, as in GradientFactorDialog.
   void _setLow(int value) => setState(() {
+    _picked = true;
     _low = value;
     if (_high < value) _high = value;
   });
 
   void _setHigh(int value) => setState(() {
+    _picked = true;
     _high = value;
     if (_low > value) _low = value;
   });
@@ -176,6 +182,11 @@ class _BailoutGfDialogState extends State<BailoutGfDialog> {
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
                 ),
+                if (!_picked)
+                  BailoutGfRaisedNote(
+                    asked: (low: widget.initialLow, high: widget.initialHigh),
+                    normalLow: widget.normalLow,
+                  ),
               ],
             ],
           ),
@@ -188,7 +199,11 @@ class _BailoutGfDialogState extends State<BailoutGfDialog> {
         ),
         FilledButton(
           onPressed: () {
-            widget.onSave(_enabled, _low, _high);
+            widget.onSave(
+              _enabled,
+              _picked ? _low : widget.initialLow,
+              _picked ? _high : widget.initialHigh,
+            );
             Navigator.of(context).pop();
           },
           child: Text(l10n.settings_decompression_dialog_save),

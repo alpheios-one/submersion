@@ -266,8 +266,15 @@ final planShownBailoutProvider = Provider<PlanResultView<BailoutOutcome?>>((
 const comparisonBailoutGf = (low: 100, high: 100);
 
 /// Whether the Bailout section shows the stop table at [comparisonBailoutGf]
-/// in place of the planned bailout's.
-final showComparisonBailoutProvider = StateProvider<bool>((ref) => false);
+/// in place of the planned bailout's. Off again for another plan, a reopened
+/// one or another mode: its first table must be the planned one.
+final showComparisonBailoutProvider = StateProvider<bool>((ref) {
+  final editor = ref.watch(divePlanNotifierProvider.notifier);
+  ref.watch(
+    divePlanNotifierProvider.select((s) => (s.id, s.mode, editor.loadCount)),
+  );
+  return false;
+});
 
 /// The plan the comparison ascent solves from: the dive on screen, previewed
 /// deviation included, at [comparisonBailoutGf]. Null while it is not shown.

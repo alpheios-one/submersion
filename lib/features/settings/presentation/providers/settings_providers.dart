@@ -3176,14 +3176,16 @@ class SettingsNotifier extends StateNotifier<AppSettings> {
     required int low,
     required int high,
   }) {
-    return _update((s) {
-      final clampedLow = low.clamp(s.gfLow, 100);
-      return s.copyWith(
+    // The floor at the normal GF low is applied on reading
+    // ([AppSettings.plannerBailoutGf]), so the diver's own pair survives it.
+    final clampedLow = low.clamp(1, 100);
+    return _update(
+      (s) => s.copyWith(
         plannerBailoutGfEnabled: enabled,
         plannerBailoutGfLow: clampedLow,
         plannerBailoutGfHigh: high.clamp(clampedLow, 100),
-      );
-    });
+      ),
+    );
   }
 
   /// Selectable range for the working ppO2, matching the settings picker.

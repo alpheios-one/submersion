@@ -139,6 +139,29 @@ void main() {
     expect([for (final s in sliders) s.min], [60, 60]);
     expect([for (final s in sliders) s.value], [60, 60]);
     expect(find.text('Never below your normal GF Low (60).'), findsOneWidget);
+    // Behind the dialog in the tile, and in the dialog.
+    expect(find.textContaining('raised from 40/50'), findsNWidgets(2));
+
+    (int, int) stored() {
+      final settings = ProviderScope.containerOf(
+        tester.element(find.byType(BailoutGfTile)),
+      ).read(settingsProvider);
+      return (settings.plannerBailoutGfLow, settings.plannerBailoutGfHigh);
+    }
+
+    // Saved untouched, the diver's own pair is still there.
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(stored(), (40, 50));
+
+    await tester.tap(find.byType(ListTile));
+    await tester.pumpAndSettle();
+    tester.widgetList<Slider>(find.byType(Slider)).last.onChanged!(80);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(stored(), (60, 80));
+    expect(find.textContaining('raised from'), findsNothing);
   });
 
   testWidgets('a normal GF low of 100 leaves the sliders nothing to choose', (

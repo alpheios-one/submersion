@@ -137,6 +137,20 @@ void main() {
       expect(planEngineConfigFromSettings(off).bailoutGf, (low: 40, high: 70));
       final on = off.copyWith(plannerBailoutGfEnabled: true);
       expect(planEngineConfigFromSettings(on).bailoutGf, (low: 100, high: 100));
+      // The pair as Settings shows it, raised to the normal GF low, also for
+      // a plan with a lower GF low of its own.
+      final raised = on.copyWith(
+        gfLow: 60,
+        gfHigh: 85,
+        plannerBailoutGfLow: 40,
+        plannerBailoutGfHigh: 50,
+      );
+      expect(
+        planEngineConfigFromSettings(
+          raised,
+        ).resolvedFor(_plan(gfLow: 30)).bailoutGf,
+        (low: 60, high: 60),
+      );
     });
   });
 

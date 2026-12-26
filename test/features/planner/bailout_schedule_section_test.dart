@@ -180,6 +180,22 @@ void main() {
     );
   });
 
+  testWidgets('another plan starts on its planned table', (tester) async {
+    final (container, _) = await _mount(tester, ccrWithBailoutPlan());
+    await _choose(tester, 'GF 100/100');
+    expect(container.read(comparisonBailoutProvider), isNotNull);
+
+    loadPlan(container, ccrWithBailoutPlan().copyWith(id: 'other'));
+    await tester.pumpAndSettle();
+    expect(container.read(comparisonBailoutProvider), isNull);
+    expect(
+      tester
+          .widget<BailoutScheduleTable>(find.byType(BailoutScheduleTable))
+          .rows,
+      container.read(planShownBailoutProvider).value!.worstCaseRows,
+    );
+  });
+
   testWidgets('no switch when the bailout is at 100/100 already', (
     tester,
   ) async {
